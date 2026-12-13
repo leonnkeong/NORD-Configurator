@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daifuku - NORD IE5+ Geared Motor Selector</title>
+<meta name="claude:search" content="A geared motor configurator using IE5+ motors and NORD SK 92372.1 and SK 92672.1 helical bevel units. Enter required torque, output speed and power, set motor power limits, and get matching combinations shown as a rating plate and table.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edf0;--card:#fff;--ink:#14232f;--mute:#586a77;--line:#c5ced5;--blue:#00518f;--warn:#a3360f;--plate:#d5dadd;--plateink:#17222a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10181e;--card:#19242c;--ink:#e6edf2;--mute:#93a5b2;--line:#31414d;--blue:#64b1ea;--warn:#ff9a70;--plate:#2b3a45;--plateink:#eef3f6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10181e;--card:#19242c;--ink:#e6edf2;--mute:#93a5b2;--line:#31414d;--blue:#64b1ea;--warn:#ff9a70;--plate:#2b3a45;--plateink:#eef3f6}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:20px 16px 40px}
+h1,h2{font-family:'Barlow Semi Condensed',Barlow,sans-serif;margin:0 0 4px;line-height:1.15}h1{font-size:2rem}h2{font-size:1.25rem;margin-top:22px}
+p{margin:0 0 12px;color:var(--mute)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;background:var(--card);padding:16px;border-radius:6px}
+label{display:block;font-weight:500;font-size:.92rem}
+input,select{width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+input:focus,select:focus{outline:2px solid var(--blue)}
+#note{margin:10px 0;color:var(--warn);font-weight:500;white-space:pre-line}
+.plate{background:var(--plate);color:var(--plateink);border-radius:8px;padding:16px;border:3px double var(--mute)}
+.plate b{font:700 1.5rem 'Barlow Semi Condensed',Barlow,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--mute);margin-top:10px;border:1px solid var(--mute)}
+.grid div{background:var(--plate);padding:7px 10px;font-size:.85rem}
+.grid span{display:block;font:600 1.3rem 'Barlow Semi Condensed',Barlow,sans-serif}
+.scroll{overflow-x:auto;background:var(--card);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}tbody tr.on{box-shadow:inset 4px 0 var(--blue)}
+td button{font:inherit;font-weight:600;color:var(--blue);background:none;border:0;padding:0;cursor:pointer}
+.bad,td.bad{color:var(--warn);font-weight:600}.grid div.bad{box-shadow:inset 0 0 0 2px var(--warn)}.grid small{display:block}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-weight:500;font-size:.92rem}fieldset label{display:flex;align-items:center;gap:8px;padding:5px 0;font-weight:400}input[type=radio]{width:auto;margin:0;accent-color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+<h1>Daifuku - NORD IE5+ Geared Motor Selector</h1>
+<p>NORD SK 92372.1 and SK 92672.1, two-stage helical bevel, with IE5+ synchronous motors on a frequency inverter. Data from NORD catalogue G5000, section E.</p>
+<div class="form">
+<label>Required torque (Nm)<input id="T" type="number" min="0" value="90"></label>
+<label>Required output speed (rpm)<input id="n" type="number" min="0" value="70"></label>
+<label>Required motor power (kW)<input id="P" type="number" min="0" step="0.05" value="0.75"></label>
+<label>Minimum power limit (kW)<input id="lo" type="number" min="0" step="0.05" placeholder="No limit"></label>
+<label>Maximum power limit (kW)<input id="hi" type="number" min="0" step="0.05" placeholder="No limit"></label>
+<label>Speed buffer (+ %)<input id="tol" type="number" min="0" value="20"></label>
+<label>Minimum service factor fB<input id="sf" type="number" min="0.8" step="0.1" value="1.0"></label>
+<fieldset oninput="c.value=event.target.value"><legend>Motor cooling</legend><input type="hidden" id="c" value=""><label><input type="radio" name="rc" value="" checked>Both</label><label><input type="radio" name="rc" value="TENV">TENV (no fan)</label><label><input type="radio" name="rc" value="TEFC">TEFC (fan cooled)</label></fieldset>
+<fieldset oninput="document.getElementById('mode').value=event.target.value"><legend>Speed matching</legend><input type="hidden" id="mode" value="inv"><label><input type="radio" name="rm" value="">Catalogue speed</label><label><input type="radio" name="rm" value="inv" checked>Inverter adjusted</label></fieldset>
+<label>Min. motor speed (%)<input id="min" type="number" min="1" max="100" value="20"></label>
+<fieldset oninput="document.getElementById('g').value=event.target.value"><legend>Gear unit</legend><input type="hidden" id="g" value=""><label><input type="radio" name="rg" value="" checked>Both</label><label><input type="radio" name="rg" value="SK 92372.1">SK 92372.1</label><label><input type="radio" name="rg" value="SK 92672.1">SK 92672.1</label></fieldset>
+</div>
+<button type="button" id="reset" style="margin-top:10px;padding:8px 18px;font:inherit;font-weight:600;color:var(--blue);background:var(--card);border:1px solid var(--blue);border-radius:4px;cursor:pointer">Reset to default</button>
+<div id="note" role="status"></div>
+<div id="plate"></div>
+<div id="copybox" style="margin-top:12px"><label for="code">Selection text</label><div style="display:flex;gap:8px"><input id="code" readonly onfocus="this.select()" style="flex:1;min-width:0"><button type="button" id="copy" style="margin-top:4px;padding:8px 18px;font:inherit;font-weight:600;background:var(--blue);color:var(--card);border:0;border-radius:4px;cursor:pointer">Copy</button></div></div>
+<h2 id="head"></h2>
+<div class="scroll"><table><thead><tr><th>Gear Unit</th><th>IE5+ Motor</th><th>kW</th><th>Motor RPM</th><th>Output RPM</th><th>Nm</th><th>fB</th><th>i</th><th>kg</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p style="margin-top:14px">Selection aid only. Confirm ratio, service factor, radial and axial loads, mounting position and motor thermal limit at reduced speed with NORD before ordering.</p>
+</main>
+<script>
+// cooling, kW, unit, motor, rows "output rpm,Nm,fB,ratio"
+const D=[["TENV",0.35,"92372.1","71 N1/8","75,45,4.1,28.11;64,52,3.8,32.8;57,59,3.1,36.8;51,66,2.8,41.46"],["TENV",0.35,"92672.1","71 N1/8","49,69,4.4,43.28;43,77,4.1,48.56"],["TENV",0.7,"92372.1","71 N2/8","167,40,4.6,12.56;149,45,4.8,14.12;133,50,3.6,15.84;115,58,3.1,18.33;105,64,3.4,20.04;93,72,2.6,22.49;84,80,2.7,25.06;75,90,2.1,28.11;64,104,1.9,32.8;57,117,1.6,36.8;51,132,1.4,41.46"],["TENV",0.7,"92672.1","71 N2/8","105,64,4.9,20;77,87,4.2,27.33;68,98,3.3,30.67;62,107,3.4,33.71;56,120,2.6,37.82;49,138,2.2,43.28;43,155,2.1,48.56"],["TENV",1.05,"92372.1","71 N3/8","230,44,5,9.11;205,49,3.8,10.22;203,49,4.5,10.33;188,54,4.1,11.2;167,60,3.1,12.56;149,67,3.2,14.12;133,76,2.4,15.84;115,88,2.1,18.33;105,96,2.3,20.04;93,107,1.7,22.49;84,120,1.8,25.06;75,134,1.4,28.11;64,157,1.3,32.8;57,176,1,36.8;51,198,0.9,41.46"],["TENV",1.05,"92672.1","71 N3/8","146,69,4.6,14.4;135,74,4.9,15.56;120,83,3.8,17.46;105,96,3.3,20;77,131,2.8,27.33;68,146,2.2,30.67;62,161,2.3,33.71;56,181,1.8,37.82;49,207,1.5,43.28;43,232,1.4,48.56"],["TENV",1.1,"92372.1","90 N1/8","230,46,4.8,9.11;205,51,3.6,10.22;188,56,3.9,11.2;167,63,2.9,12.56;105,100,2.2,20.04;93,112,1.6,22.49"],["TENV",1.1,"92672.1","90 N1/8","146,72,4.4,14.4;135,78,4.7,15.56;120,87,3.6,17.46;115,91,3.8,18.21;105,100,3.1,20;84,124,2.9,24.88;77,137,2.7,27.33;68,153,2.1,30.67"],["TENV",1.5,"92372.1","90 N2/8","360,40,4.8,5.83;315,46,4.5,6.67;300,48,4.2,7.01;256,56,3.7,8.19;230,62,3.5,9.11;205,70,2.6,10.22;188,76,2.9,11.2;167,86,2.1,12.56;105,137,1.6,20.04;93,153,1.2,22.49"],["TENV",1.5,"92672.1","90 N2/8","184,78,4.6,11.39;164,88,4.1,12.84;146,98,3.2,14.4;135,106,3.4,15.56;120,119,2.7,17.46;115,124,2.8,18.21;105,136,2.3,20;84,170,2.1,24.88;77,186,2,27.33;68,209,1.5,30.67"],["TENV",2.2,"92372.1","90 N3/8","565,37,4.9,3.72;488,43,4.3,4.31;410,51,3.6,5.13;360,58,3.2,5.83;315,67,3.1,6.67;300,70,2.9,7.01;256,82,2.5,8.19;230,91,2.4,9.11;205,102,1.8,10.22;188,112,1.9,11.2;167,126,1.5,12.56;105,201,1.1,20.04;93,225,0.8,22.49"],["TENV",2.2,"92672.1","90 N3/8","314,67,4.7,6.68;282,74,4.7,7.44;252,83,4.2,8.33;224,94,3.8,9.39;207,102,3.6,10.16;184,114,3.2,11.39;164,128,2.8,12.84;146,144,2.2,14.4;135,156,2.3,15.56;120,175,1.8,17.46;115,182,1.9,18.21;105,200,1.6,20;84,249,1.5,24.88;77,273,1.3,27.33;68,307,1,30.67"],["TEFC",0.5,"92372.1","71 F1/8","131,37,5,18.33;107,45,4.1,22.49;96,50,4.4,25.06;85,56,3.3,28.11;73,65,3,32.8;65,73,2.5,36.8;58,83,2.2,41.46"],["TEFC",0.5,"92672.1","71 F1/8","63,75,4.2,37.82;55,86,3.6,43.28;49,97,3.3,48.56"],["TEFC",1.0,"92372.1","71 F2/8","235,41,4.5,10.22;214,45,4.9,11.2;191,50,3.7,12.56;170,56,3.9,14.12;151,63,2.9,15.84;131,73,2.5,18.33;120,80,2.7,20.04;107,90,2.1,22.49;96,100,2.2,25.06;85,112,1.6,28.11;73,131,1.5,32.8;65,146,1.3,36.8;58,165,1.1,41.46"],["TEFC",1.0,"92672.1","71 F2/8","137,70,4.6,17.46;132,72,4.8,18.21;120,80,3.9,20;96,99,3.7,24.88;88,109,3.3,27.33;78,122,2.6,30.67;71,134,2.7,33.71;63,150,2.1,37.82;55,172,1.8,43.28;49,193,1.6,48.56"],["TEFC",1.5,"92372.1","71 F3/8","191,75,2.5,12.56;170,84,2.6,14.12;151,95,1.9,15.84;131,109,1.7,18.33;120,120,1.8,20.04;107,134,1.4,22.49;96,150,1.5,25.06;85,168,1.1,28.11;73,196,1,32.8;65,220,0.8,36.8"],["TEFC",1.5,"92372.1","90 F1/8","342,42,4.8,7.01;293,49,4.3,8.19;263,54,4,9.11;235,61,3,10.22;214,67,3.3,11.2;191,75,2.5,12.56;120,120,1.8,20.04;107,134,1.4,22.49"],["TEFC",1.5,"92672.1","71 F3/8","187,77,4.7,12.84;167,86,3.7,14.4;154,93,3.9,15.56;137,104,3,17.46;132,109,3.2,18.21;120,119,2.6,20;96,148,2.4,24.88;88,163,2.2,27.33;78,183,1.7,30.67;71,201,1.8,33.71;63,226,1.4,37.82;55,258,1.2,43.28;49,290,1.1,48.56"],["TEFC",1.5,"92672.1","90 F1/8","187,77,4.7,12.84;167,86,3.7,14.4;154,93,3.9,15.56;137,104,3,17.46;132,109,3.2,18.21;120,119,2.6,20;96,148,2.4,24.88;88,163,2.2,27.33;78,183,1.7,30.67"],["TEFC",2.2,"92372.1","90 F2/8","293,72,2.9,8.19;263,80,2.7,9.11;235,90,2.1,10.22;214,98,2.2,11.2;191,110,1.7,12.56;120,175,1.2,20.04;107,197,0.9,22.49"],["TEFC",2.2,"92672.1","71 F4/8","288,73,4.8,8.33;255,82,4.3,9.39;236,89,4.1,10.16;211,100,3.6,11.39;187,112,3.2,12.84;167,126,2.5,14.4;154,136,2.7,15.56;137,153,2.1,17.46;132,159,2.2,18.21;96,218,1.7,24.88"],["TEFC",2.2,"92672.1","90 F2/8","288,73,4.8,8.33;255,82,4.3,9.39;236,89,4.1,10.16;167,126,2.5,14.4;154,136,2.7,15.56;137,153,2.1,17.46;132,159,2.2,18.21;120,175,1.8,20;96,218,1.7,24.88;88,239,1.5,27.33;78,268,1.2,30.67"],["TEFC",3.0,"92372.1","90 F3/8","468,61,3,5.13;411,70,2.7,5.83;360,80,2.6,6.67;342,84,2.4,7.01;293,98,2.1,8.19;263,109,2,9.11;235,122,1.5,10.22;214,134,1.6,11.2;191,150,1.2,12.56;120,239,0.9,20.04"],["TEFC",3.0,"92672.1","90 F3/8","425,67,4.6,5.64;359,80,4,6.68;323,89,3.9,7.44;288,100,3.5,8.33;255,112,3.2,9.39;236,121,3,10.16;211,136,2.7,11.39;187,153,2.4,12.84;167,172,1.8,14.4;154,186,2,15.56;137,208,1.5,17.46;132,217,1.6,18.21;120,239,1.3,20;96,297,1.2,24.88;88,326,1.1,27.33;78,366,0.9,30.67"],["TEFC",3.7,"92372.1","90 F4/8","646,55,3.3,3.72;557,63,2.9,4.31;468,76,2.5,5.13;411,86,2.2,5.83;360,98,2.1,6.67;342,103,1.9,7.01;293,121,1.7,8.19;263,134,1.6,9.11;235,150,1.2,10.22;214,165,1.3,11.2;191,185,1,12.56"],["TEFC",3.7,"92672.1","90 F4/8","551,64,4.9,4.36;425,83,3.7,5.64;359,98,3.2,6.68;323,109,3.2,7.44;288,123,2.9,8.33;255,138,2.6,9.39;236,150,2.4,10.16;211,168,2.2,11.39;187,189,1.9,12.84;167,212,1.5,14.4;154,229,1.6,15.56;137,257,1.2,17.46;132,268,1.3,18.21;120,294,1.1,20"],["TEFC",4.0,"92372.1","112 F1/8","646,59,3.1,3.72;557,69,2.7,4.31;468,82,2.3,5.13;411,93,2,5.83;360,106,1.9,6.67;342,112,1.8,7.01;293,130,1.6,8.19;263,145,1.5,9.11;235,163,1.1,10.22;214,178,1.2,11.2;191,200,0.9,12.56;646,59,3.1,3.72;557,69,2.7,4.31;468,82,2.3,5.13;411,93,2,5.83;360,106,1.9,6.67;342,112,1.8,7.01;293,130,1.6,8.19;263,145,1.5,9.11;235,163,1.1,10.22;214,178,1.2,11.2;191,200,0.9,12.56"],["TEFC",4.0,"92672.1","112 F1/8","551,69,4.5,4.36;425,90,3.5,5.64;359,106,3,6.68;323,118,2.9,7.44;288,133,2.6,8.33;255,150,2.4,9.39;236,162,2.2,10.16;211,181,2,11.39;187,204,1.8,12.84;167,229,1.4,14.4;154,248,1.5,15.56;137,278,1.1,17.46;551,69,4.5,4.36;425,90,3.5,5.64;359,106,3,6.68;323,118,2.9,7.44;288,133,2.6,8.33;255,150,2.4,9.39;236,162,2.2,10.16;211,181,2,11.39;187,204,1.8,12.84;167,229,1.4,14.4;154,248,1.5,15.56;137,278,1.1,17.46"],["TEFC",5.5,"92672.1","112 F2/8","551,95,3.3,4.36;425,123,2.5,5.64;359,146,2.2,6.68;323,163,2.1,7.44;288,182,1.9,8.33;236,222,1.6,10.16;551,95,3.3,4.36;425,123,2.5,5.64;359,146,2.2,6.68;323,163,2.1,7.44;288,182,1.9,8.33;236,222,1.6,10.16"],["TEFC",7.5,"92672.1","112 F3/8","551,130,2.4,4.36;425,168,1.8,5.64;359,199,1.6,6.68;323,222,1.6,7.44;288,249,1.4,8.33;236,303,1.2,10.16;551,130,2.4,4.36;425,168,1.8,5.64;359,199,1.6,6.68;323,222,1.6,7.44;288,249,1.4,8.33;236,303,1.2,10.16"]];
+const KG={"92372.1":{"71 N1/8":17.4,"71 N2/8":18.5,"71 N3/8":19.5,"90 N1/8":22.5,"90 N2/8":23.3,"90 N3/8":25.7,"71 F1/8":17.4,"71 F2/8":18.5,"71 F3/8":19.5,"90 F1/8":22.5,"90 F2/8":23.3,"90 F3/8":26.3,"90 F4/8":28.1,"112 F1/8":39.2},"92672.1":{"71 N1/8":28.3,"71 N2/8":29.4,"71 N3/8":30.4,"90 N1/8":33.4,"90 N2/8":34.2,"90 N3/8":36.6,"71 F1/8":28.3,"71 F2/8":29.4,"71 F3/8":30.4,"90 F1/8":33.4,"71 F4/8":33.4,"90 F2/8":34.2,"90 F3/8":37.2,"90 F4/8":39.0,"112 F1/8":50.1,"112 F2/8":54.6,"112 F3/8":61.5}};
+const ALL=D.flatMap(([c,P,u,m,s])=>s.split(";").map(x=>{const[n,M,f,i]=x.split(",").map(Number);return{c,P,u:"SK "+u,m,n,M,f,i:i.toFixed(2),n1:c==="TENV"?2100:2400,kg:KG[u][m]}}));
+let why;const $=id=>document.getElementById(id);let list=[],sel=0,near=false,req=0,inv=false;
+function run(){
+ const v=id=>parseFloat($(id).value),T=v("T"),n=v("n"),P=v("P")||0,tol=(v("tol")||0)/100,sf=v("sf")||0.8,g=$("g").value,c=$("c").value,min=Math.min(100,Math.max(1,v("min")||20))/100;
+ inv=!!$("mode").value;req=n;
+ const lo=v("lo")>0?v("lo"):0,hi=v("hi")>0?v("hi"):Infinity,msg=[];
+ list=[];near=false;why=()=>({});
+ if(!(T>0&&n>0))msg.push("Enter a torque and speed above zero.");
+ else if(lo>hi)msg.push("The minimum power limit is above the maximum.");
+ else{
+  const calc=T*n/9550;
+  msg.push(`Shaft power for ${T} Nm at ${n} rpm is ${calc.toFixed(2)} kW.`+(P&&P<calc?" Your required power is lower than this, so larger motors are needed to meet the torque.":""));
+  if(P>hi)msg.push("Your required power is above the maximum limit.");
+  const type=ALL.filter(r=>(!g||r.u===g)&&(!c||r.c===c)),inside=type.filter(r=>r.P>=lo&&r.P<=hi),pool=inside.length?inside:type;
+  const gap=r=>inv?Math.max(0,n*(1+tol)-r.n)/n+Math.max(0,min-n/r.n):(Math.max(0,n-r.n)+Math.max(0,r.n-n*(1+tol)))/n;
+  const okN=r=>inv?r.n>=n*(1+tol)-1e-9&&n/r.n>=min:r.n>=n&&r.n<=n*(1+tol)+1e-9;
+  const near2=r=>Math.abs(r.n-n)/n;
+  list=inside.filter(r=>r.P>=P&&r.M>=T&&r.f>=sf&&okN(r)).sort((a,b)=>a.P-b.P||near2(a)-near2(b)||a.kg-b.kg);
+  if(!list.length){near=true;
+   const miss=r=>gap(r)+Math.max(0,T-r.M)/T+Math.max(0,P-r.P)/(P||1)+Math.max(0,sf-r.f)+Math.max(0,lo-r.P,r.P-hi);
+   list=pool.sort((a,b)=>miss(a)-miss(b)).slice(0,5);
+   msg.push((inside.length?"":"No motor sits inside your power limits, so these fall outside them. ")+"No combination meets every requirement. Values in red do not meet your input; do not treat these as suitable.")}
+ }
+ why=r=>{const o={};
+  if(r.P<P)o.P="need at least "+P+" kW";
+  if(r.P<lo)o.P="below your "+lo+" kW minimum";
+  if(r.P>hi)o.P="above your "+hi+" kW maximum";
+  if(r.M<T)o.M="need "+T+" Nm";
+  if(r.f<sf)o.f="need at least "+sf;
+  const top=Math.round(req*(1+tol)*10)/10;
+  if(inv){if(r.n<req*(1+tol)-1e-9)o.n="need at least "+top+" rpm";else if(req/r.n<min)o.n="below minimum motor speed"}else if(r.n<req||r.n>req*(1+tol)+1e-9)o.n="need "+req+" to "+top+" rpm";
+  return o};
+ $("note").textContent=msg.join("\n");sel=0;draw();
+}
+const rpm=r=>inv&&r.n>=req?Math.round(r.n1*req/r.n):r.n1;
+function draw(){
+ const r=list[sel],o=r?why(r):{};
+ $("copybox").hidden=!r;
+ $("code").value=r?`${r.u} - ${r.m} - ${r.P}kW - ${r.i}`:"";
+ $("copy").textContent="Copy";
+ $("copy").onclick=()=>{const c=$("code"),manual=()=>{c.focus();c.select();$("copy").textContent=document.execCommand("copy")?"Copied":"Press Ctrl+C"};navigator.clipboard?navigator.clipboard.writeText(c.value).then(()=>$("copy").textContent="Copied",manual):manual()};
+ $("plate").innerHTML=r?`<div class="plate"><b>${r.u} – ${r.m} IE5+ ${r.c}</b><div>${near?"Closest option, does not meet all requirements":sel?"Selected match":"Best match: smallest motor, closest speed"}</div><div class="grid">${[["Rated power",r.P+" kW",o.P],["Rated torque",r.M+" Nm",o.M],["Rated output speed",r.n+" rpm",o.n],["Motor speed to set",rpm(r)+" rpm"],["Service factor fB",r.f.toFixed(1),o.f],["Ratio i",r.i],["RPM utilisation",Math.round(req/r.n*100)+"%",o.n],["Torque utilisation",Math.round(parseFloat($("T").value)/r.M*100)+"%",o.M],["Weight",r.kg+" kg"]].map(([a,b,w])=>`<div class="${w?"bad":""}">${a}<span>${b}</span>${w?`<small>✗ ${w}</small>`:""}</div>`).join("")}</div></div>`:"";
+ $("head").textContent=r?(near?"Closest options":list.length+(list.length>1?" matches":" match")):"";
+ $("rows").innerHTML=list.map((r,k)=>{const o=why(r),td=(x,w)=>w?`<td class="bad" title="${w}">✗ ${x}</td>`:`<td>${x}</td>`;return`<tr data-k="${k}" class="${k===sel?"on":""}"><td><button>${r.u}</button></td>${td(r.m+" "+r.c)}${td(r.P,o.P)}${td(rpm(r))}${td(r.n,o.n)}${td(r.M,o.M)}${td(r.f.toFixed(1),o.f)}${td(r.i)}${td(r.kg)}</tr>`}).join("");
+}
+$("rows").onclick=e=>{const t=e.target.closest("tr");if(t){sel=+t.dataset.k;draw()}};
+const start=[...document.querySelectorAll(".form input")].map(e=>[e,e.value,e.checked]);
+$("reset").onclick=()=>{start.forEach(([e,v,c])=>{e.value=v;e.checked=c});run()};
+document.querySelector(".form").oninput=run;run();
+</script>
+</body>
+</html>
